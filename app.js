@@ -84,10 +84,31 @@
       sel.value = store.get('sign', '');
       sel.onchange = () => { store.set('sign', sel.value); renderHoroscope(); };
     }
-    const text = sel.value ? (h.signs[sel.value] || '') : '';
+    const sign = sel.value;
+    const text = sign ? (h.signs[sign] || '') : '';
+    const info = SIGN_INFO[sign];
+    $('horoOpen').hidden = !text;
+    if (!text) return;
+    const name = sign[0].toUpperCase() + sign.slice(1);
+    $('horoOpen').textContent = `${info.glyph} Read today's`;
+    $('horoGlyph').textContent = info.glyph;
+    $('horoTitle').textContent = name;
+    $('horoMeta').textContent = `${info.dates} · ${new Date(h.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}`;
     $('horoText').textContent = text;
-    $('horoText').title = text;
   }
+  const SIGN_INFO = {
+    aries: { glyph: '♈︎', dates: 'Mar 21 – Apr 19' }, taurus: { glyph: '♉︎', dates: 'Apr 20 – May 20' },
+    gemini: { glyph: '♊︎', dates: 'May 21 – Jun 20' }, cancer: { glyph: '♋︎', dates: 'Jun 21 – Jul 22' },
+    leo: { glyph: '♌︎', dates: 'Jul 23 – Aug 22' }, virgo: { glyph: '♍︎', dates: 'Aug 23 – Sep 22' },
+    libra: { glyph: '♎︎', dates: 'Sep 23 – Oct 22' }, scorpio: { glyph: '♏︎', dates: 'Oct 23 – Nov 21' },
+    sagittarius: { glyph: '♐︎', dates: 'Nov 22 – Dec 21' }, capricorn: { glyph: '♑︎', dates: 'Dec 22 – Jan 19' },
+    aquarius: { glyph: '♒︎', dates: 'Jan 20 – Feb 18' }, pisces: { glyph: '♓︎', dates: 'Feb 19 – Mar 20' },
+  };
+  function closeHoro() { $('horoBox').hidden = true; $('horoOpen').focus(); }
+  $('horoOpen').onclick = () => { $('horoBox').hidden = false; $('horoClose').focus(); };
+  $('horoClose').onclick = closeHoro;
+  $('horoBox').addEventListener('click', e => { if (e.target === $('horoBox')) closeHoro(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('horoBox').hidden) closeHoro(); });
 
   /* Columns */
   function card(g) {
@@ -153,6 +174,6 @@
   setInterval(renderUpdated, 60000);
   // Pick up new data/news.js every 15 minutes, unless the reader is busy with the brief box or a search.
   setInterval(() => {
-    if ($('briefBox').hidden && !$('search').value.trim()) location.reload();
+    if ($('briefBox').hidden && $('horoBox').hidden && !$('search').value.trim()) location.reload();
   }, 15 * 60000);
 })();

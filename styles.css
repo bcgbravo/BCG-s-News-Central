@@ -40,7 +40,14 @@ a { color: inherit; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
 .horoscope { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--muted); max-width: 100%; min-width: 0; }
 .horoscope select { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 2px 6px; }
-.horo-text { color: var(--ink); max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help; }
+.horo-open { font-size: .82rem; font-weight: 600; color: var(--accent); background: none; border: 1px solid currentColor; border-radius: 6px; padding: 2px 9px; cursor: pointer; white-space: nowrap; }
+.horo-card { max-width: 520px; gap: 14px; }
+.horo-head { display: flex; align-items: center; gap: 14px; }
+.horo-glyph { font-size: 2.4rem; line-height: 1; color: var(--accent); }
+.horo-head h2 { font-size: 1.5rem; }
+.horo-meta { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+.horo-full { margin: 0; font-size: 1.05rem; line-height: 1.65; max-width: 60ch; }
+.horo-card button { align-self: flex-end; border: 1px solid var(--line); background: none; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
 
 .stale { background: var(--warn-bg); padding: 8px 16px; font-weight: 600; }
 .tabs { display: none; }
@@ -81,7 +88,7 @@ details li span { color: var(--muted); }
 @media (max-width: 720px) {
   #search { flex-basis: 100%; margin-left: 0; order: 5; }
   .horoscope { margin-left: 0; }
-  .horo-text { max-width: 60vw; }
+  .horo-full { font-size: 1rem; }
   .tabs { display: flex; gap: 4px; overflow-x: auto; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
   .tabs button { flex: none; border: 0; background: none; padding: 5px 10px; border-radius: 6px; font-weight: 600; font-size: .85rem; color: var(--muted); cursor: pointer; }
   .tabs button[aria-current="true"] { background: var(--ink); color: var(--panel); }

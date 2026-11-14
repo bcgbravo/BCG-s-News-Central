@@ -22,7 +22,7 @@
     <div class="horoscope">
       <label for="sign">Horoscope</label>
       <select id="sign"></select>
-      <span id="horoText" class="horo-text"></span>
+      <button id="horoOpen" type="button" class="horo-open" hidden>Read today's</button>
     </div>
   </div>
 </header>
@@ -42,6 +42,19 @@
     <p>Copying did not work automatically. Select all the text below, copy it, and paste it into Claude.</p>
     <textarea id="briefText" readonly></textarea>
     <button id="briefClose" type="button">Close</button>
+  </div>
+</div>
+<div id="horoBox" class="brief-box" hidden>
+  <div class="brief-card horo-card" role="dialog" aria-modal="true" aria-labelledby="horoTitle">
+    <div class="horo-head">
+      <span id="horoGlyph" class="horo-glyph" aria-hidden="true"></span>
+      <div>
+        <h2 id="horoTitle"></h2>
+        <p id="horoMeta" class="horo-meta"></p>
+      </div>
+    </div>
+    <p id="horoText" class="horo-full"></p>
+    <button id="horoClose" type="button">Close</button>
   </div>
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
