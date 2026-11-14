@@ -159,9 +159,67 @@
   function renderProblems() {
     const bad = (DATA.sources || []).filter(s => !s.ok);
     const okN = (DATA.sources || []).length - bad.length;
-    $('problems').textContent = bad.length
+    const marketErrors = (DATA.markets && DATA.markets.errors) || [];
+    $('problems').textContent = (bad.length
       ? `${okN} sources ok. Sources with problems: ` + bad.map(s => `${s.name} (${s.error})`).join('; ')
-      : `All ${okN} sources ok.`;
+      : `All ${okN} sources ok.`) + (marketErrors.length ? ' Market data not updated: ' + marketErrors.join('; ') + '.' : '');
+  }
+
+  /* Markets and economy strip */
+  const SVG = 'http://www.w3.org/2000/svg';
+  function spark(values, cls) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 60 18'); svg.setAttribute('class', 'spark ' + cls); svg.setAttribute('aria-hidden', 'true');
+    if (!values || values.length < 2) return svg;
+    const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+    const pts = values.map((v, i) => [(i / (values.length - 1)) * 58 + 1, 16 - ((v - lo) / span) * 14 + 0]);
+    const line = document.createElementNS(SVG, 'polyline');
+    line.setAttribute('points', pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' '));
+    const dot = document.createElementNS(SVG, 'circle');
+    const [lx, ly] = pts[pts.length - 1];
+    dot.setAttribute('cx', lx.toFixed(1)); dot.setAttribute('cy', ly.toFixed(1)); dot.setAttribute('r', '1.8');
+    svg.append(line, dot);
+    return svg;
+  }
+  const fmt = (v, d) => v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+  function monthLabel(iso) {
+    return new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+  }
+  function tile(t) {
+    const dir = t.change > 0 ? 'up' : t.change < 0 ? 'down' : 'flat';
+    const isRate = t.unit === '%';
+    const value = isRate ? fmt(t.value, t.decimals) + '%'
+      : (t.unit === '$' || t.unit === '$/gal' ? '$' : '') + fmt(t.value, t.decimals);
+    const arrow = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '■';
+    const changeText = isRate ? `${arrow} ${fmt(Math.abs(t.change), 2)} pt`
+      : t.changePct != null ? `${arrow} ${fmt(Math.abs(t.changePct), 2)}%`
+      : `${arrow} ${fmt(Math.abs(t.change), t.decimals)}`;
+    const note = t.asOf ? (isRate ? monthLabel(t.asOf) : 'week of ' + new Date(t.asOf + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))
+      : (t.unit === '$/gal' ? '' : 'vs. prev. close');
+    // Only stock moves get good/bad colours; for prices, rates and inflation the direction is shown neutrally.
+    const tone = t.group === 'Stocks' ? dir : 'neutral';
+    return el('a', { class: 'tile' + (t.stale ? ' stale-tile' : ''), href: t.link, target: '_blank', rel: 'noopener',
+      title: t.stale ? 'Could not refresh — showing the last value' : 'Open source' },
+      el('span', { class: 'tile-name' }, t.name),
+      el('span', { class: 'tile-value' }, value),
+      el('span', { class: 'tile-row' }, el('span', { class: 'tile-change ' + tone }, changeText), spark(t.spark, tone)),
+      el('span', { class: 'tile-note' }, t.stale ? 'not updated' : note));
+  }
+  function renderMarkets() {
+    const m = DATA.markets;
+    if (!m || !m.tiles || !m.tiles.length) return;
+    const strip = $('markets');
+    const groups = [];
+    for (const t of m.tiles) {
+      let g = groups.find(x => x.name === t.group);
+      if (!g) groups.push(g = { name: t.group, tiles: [] });
+      g.tiles.push(t);
+    }
+    const ORDER = ['Inflation', 'Oil', 'US pump prices', 'Stocks', 'Currencies'];
+    groups.sort((x, y) => ORDER.indexOf(x.name) - ORDER.indexOf(y.name));
+    strip.replaceChildren(...groups.map(g => el('div', { class: 'tile-group', role: 'group', 'aria-label': g.name },
+      el('span', { class: 'group-label' }, g.name), el('div', { class: 'tiles' }, ...g.tiles.map(tile)))));
+    strip.hidden = false;
   }
 
   let searchTimer;
@@ -170,7 +228,7 @@
     searchTimer = setTimeout(() => { state.query = e.target.value; renderColumns(); }, 200);
   });
 
-  renderRegions(); renderUpdated(); renderHoroscope(); renderColumns(); renderProblems();
+  renderRegions(); renderUpdated(); renderHoroscope(); renderMarkets(); renderColumns(); renderProblems();
   setInterval(renderUpdated, 60000);
   // Pick up new data/news.js every 15 minutes, unless the reader is busy with the brief box or a search.
   setInterval(() => {

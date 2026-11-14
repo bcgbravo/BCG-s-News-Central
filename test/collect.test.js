@@ -28,6 +28,8 @@ test('writes news.json, news.js and state.json; skips disabled sources', async (
   const data = JSON.parse(fs.readFileSync(path.join(dataDir, 'news.json'), 'utf8'));
   assert.equal(data.groups[0].title, 'Oil prices jump on supply worries');
   assert.equal(data.horoscope.signs.aries, 'Fine.');
+  assert.ok(Array.isArray(data.markets.tiles));
+  assert.ok(data.markets.errors.length > 0, 'fake feeds are not market data, so every tile reports an error');
   const js = fs.readFileSync(path.join(dataDir, 'news.js'), 'utf8');
   assert.ok(js.startsWith('window.NEWS = {'));
   const state = JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json'), 'utf8'));

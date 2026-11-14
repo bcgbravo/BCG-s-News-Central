@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { fetchSource } = require('./fetch');
 const { getHoroscopes } = require('./horoscope');
+const { getMarkets } = require('./markets');
 const { buildData } = require('./build');
 
 function readJson(file, fallback) {
@@ -25,6 +26,7 @@ async function run({ root, dataDir, fetchImpl = fetch, now = new Date() }) {
 
   const horoscope = await getHoroscopes(prev && prev.horoscope, now, fetchImpl);
   const { data, state: newState } = buildData({ results, keywords, state, now, horoscope });
+  data.markets = await getMarkets(prev && prev.markets, now, fetchImpl);
 
   fs.mkdirSync(dataDir, { recursive: true });
   const json = JSON.stringify(data);
