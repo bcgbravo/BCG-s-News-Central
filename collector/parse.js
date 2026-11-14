@@ -48,6 +48,11 @@ function toIso(s) {
   return isNaN(d) ? null : d.toISOString();
 }
 
+function isWebUrl(s) {
+  try { const u = new URL(s); return u.protocol === 'http:' || u.protocol === 'https:'; } catch { return false; }
+}
+
+// published is an ISO string, or null when the feed gives no usable date (the collector fills it in).
 function parseFeed(xml, source, now = new Date()) {
   const doc = parser.parse(xml);
   let entries;
@@ -64,7 +69,7 @@ function parseFeed(xml, source, now = new Date()) {
       const rawSummary = atom ? (e.summary || e.content) : (e.description || e['content:encoded']);
       const summary = trimTo(stripHtml(text(rawSummary)), 300);
       const rawDate = atom ? (e.published || e.updated) : (e.pubDate || e['dc:date']);
-      const published = toIso(text(rawDate)) || now.toISOString();
+      const published = toIso(text(rawDate));
       return {
         id: crypto.createHash('sha1').update(link || title).digest('hex').slice(0, 12),
         title, summary, link,
@@ -72,7 +77,7 @@ function parseFeed(xml, source, now = new Date()) {
         published, topics: [], regions: [],
       };
     })
-    .filter(i => i.title && i.link);
+    .filter(i => i.title && isWebUrl(i.link));
 }
 
 module.exports = { parseFeed, stripHtml };

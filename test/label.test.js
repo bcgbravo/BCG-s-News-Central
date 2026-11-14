@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const { labelGroups } = require('../collector/label');
 
 const NOW = new Date('2026-11-14T12:00:00Z');
-const it = (outlet, type = 'news') => ({ outlet, type });
+let n = 0;
+const it = (outlet, type = 'news', id = 'x' + (++n)) => ({ id, outlet, type });
 const g = (id, ...items) => ({ id, items });
 
 test('3 distinct news outlets = confirmed, duplicates count once', () => {
@@ -18,16 +19,25 @@ test('1-2 news outlets = single source', () => {
   assert.equal(groups[0].label, 'single');
 });
 
-test('social only = trending, remembered in state', () => {
-  const { groups, state } = labelGroups([g('t1', it('Hacker News', 'social'))], { trending: {} }, NOW);
+// Trending memory is keyed by item id (it used to be the group id, which changes when the seed item rotates out).
+test('social only = trending, its items remembered in state', () => {
+  const { groups, state } = labelGroups([g('t1', it('Hacker News', 'social', 's1'), it('Lemmy', 'social', 's2'))], { trending: {} }, NOW);
   assert.equal(groups[0].label, 'trending');
-  assert.equal(state.trending.t1, NOW.toISOString());
+  assert.deepEqual(state.trending, { s1: NOW.toISOString(), s2: NOW.toISOString() });
 });
 
 test('trending group later carried by 3 outlets = now-confirmed', () => {
-  const state = { trending: { t1: '2026-11-14T08:00:00.000Z' } };
-  const { groups } = labelGroups([g('t1', it('Hacker News', 'social'), it('BBC'), it('Verge'), it('Ars'))], state, NOW);
+  const state = { trending: { s1: '2026-11-14T08:00:00.000Z' } };
+  const { groups } = labelGroups([g('t1', it('Hacker News', 'social', 's1'), it('BBC'), it('Verge'), it('Ars'))], state, NOW);
   assert.equal(groups[0].label, 'now-confirmed');
+});
+
+test('now-confirmed follows the remembered item even when the group id changes', () => {
+  const state = { trending: { s1: '2026-11-14T08:00:00.000Z' } };
+  const { groups } = labelGroups([g('other-id', it('BBC', 'news', 'b1'), it('Hacker News', 'social', 's1'), it('Verge'), it('Ars'))], state, NOW);
+  assert.equal(groups[0].label, 'now-confirmed');
+  const plain = labelGroups([g('t1', it('BBC'), it('Verge'), it('Ars'))], state, NOW).groups[0];
+  assert.equal(plain.label, 'confirmed');
 });
 
 test('old trending entries are pruned after 72 hours, input state untouched', () => {

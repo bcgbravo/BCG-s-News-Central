@@ -4,7 +4,7 @@ const L = require('../lib');
 
 const NOW = new Date('2026-11-14T12:00:00Z');
 const grp = (id, label, topics, regions, published, title = 'Story ' + id) => ({
-  id, label, topics, regions, published, title, outlet: 'BBC', link: 'https://x/' + id, outletCount: 3,
+  id, label, topics, regions, published, title, outlet: 'BBC', link: 'https://x/' + id, outletCount: 4, newsOutletCount: 3,
   items: [{ title, summary: 'Summary of ' + id, link: 'https://x/' + id, outlet: 'BBC', lang: 'en', type: 'news', published }],
 });
 const groups = [

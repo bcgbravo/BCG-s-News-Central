@@ -58,3 +58,91 @@ test('social-only group uses newest item and passes horoscope through', () => {
   assert.ok(state.trending[data.groups[0].id]);
   assert.deepEqual(data.horoscope, h);
 });
+
+// Items persist in state.items between runs, so stories survive rotating out of their feeds.
+const H = h => new Date(NOW.getTime() + h * 3600e3);
+const fixed = (id, outlet, title, published, type = 'news') => ({ id, title, summary: 's', link: 'https://x/' + id, outlet, lang: 'en', type, published, topics: [], regions: [] });
+
+test('an item that rotates out of its feed still counts toward Confirmed next run', () => {
+  const r1 = [
+    ok('BBC', [fixed('b1', 'BBC', 'FAA outage grounds flights', '2026-11-14T09:00:00Z')]),
+    ok('NPR', [fixed('n1', 'NPR', 'FAA outage grounds US flights', '2026-11-14T10:00:00Z')]),
+    ok('CNBC', [fixed('c1', 'CNBC', 'Flights grounded by FAA outage', '2026-11-14T11:00:00Z')]),
+  ];
+  const run1 = buildData({ results: r1, keywords, state: { trending: {} }, now: NOW });
+  assert.equal(run1.data.groups[0].label, 'confirmed');
+  const r2 = [
+    ok('BBC', [fixed('b1', 'BBC', 'FAA outage grounds flights', '2026-11-14T09:00:00Z')]),
+    ok('NPR', [fixed('n2', 'NPR', 'Senate passes budget bill', '2026-11-14T12:30:00Z')]),
+    { source: { name: 'CNBC' }, ok: false, items: [], error: 'HTTP 500' },
+  ];
+  const run2 = buildData({ results: r2, keywords, state: run1.state, now: H(1) });
+  const faa = run2.data.groups.find(g => g.title.includes('FAA'));
+  assert.equal(faa.label, 'confirmed');
+  assert.equal(faa.outletCount, 3);
+  assert.equal(run2.data.groups.length, 2);
+});
+
+test('a Now-confirmed story survives its social seed rotating out', () => {
+  const run1 = buildData({ results: [ok('Hacker News', [fixed('h1', 'Hacker News', 'FAA outage grounds flights nationwide', '2026-11-14T08:00:00Z', 'social')])], keywords, state: { trending: {} }, now: NOW });
+  assert.equal(run1.data.groups[0].label, 'trending');
+  const r2 = [
+    ok('Hacker News', [fixed('h2', 'Hacker News', 'Show HN: a tiny text editor', '2026-11-14T12:30:00Z', 'social')]),
+    ok('BBC', [fixed('b1', 'BBC', 'FAA outage grounds flights', '2026-11-14T09:00:00Z')]),
+    ok('NPR', [fixed('n1', 'NPR', 'FAA outage grounds US flights', '2026-11-14T10:00:00Z')]),
+    ok('CNBC', [fixed('c1', 'CNBC', 'Flights grounded by FAA outage', '2026-11-14T11:00:00Z')]),
+  ];
+  const run2 = buildData({ results: r2, keywords, state: run1.state, now: H(1) });
+  assert.equal(run2.data.groups.find(g => g.title.includes('FAA')).label, 'now-confirmed');
+  const run3 = buildData({ results: r2, keywords, state: run2.state, now: H(2) });
+  assert.equal(run3.data.groups.find(g => g.title.includes('FAA')).label, 'now-confirmed');
+});
+
+test('an undated item keeps its first-seen age across runs', () => {
+  const undated = () => [ok('Nikkei', [fixed('k1', 'Nikkei', 'Japan exports rise in October', null)])];
+  const run1 = buildData({ results: undated(), keywords, state: { trending: {} }, now: NOW });
+  assert.equal(run1.data.groups[0].published, NOW.toISOString());
+  const run2 = buildData({ results: undated(), keywords, state: run1.state, now: H(2) });
+  assert.equal(run2.data.groups[0].published, NOW.toISOString());
+  assert.equal(run2.data.groups[0].items[0].published, NOW.toISOString());
+  assert.equal(run2.data.groups[0].items[0].firstSeen, undefined);
+});
+
+test('a future-dated item is clamped to now', () => {
+  const { data } = buildData({ results: [ok('BBC', [fixed('f1', 'BBC', 'Clock skew story', '2026-11-14T18:00:00Z')])], keywords, state: { trending: {} }, now: NOW });
+  assert.equal(data.groups[0].published, NOW.toISOString());
+});
+
+test('state keeps only items within 48 hours; fresh content wins, earliest firstSeen kept', () => {
+  const state = { trending: {}, items: [
+    { ...fixed('old', 'BBC', 'Ancient story about ports', '2026-11-12T10:00:00Z'), firstSeen: '2026-11-12T10:00:00Z' },
+    { ...fixed('k1', 'Nikkei', 'Old headline text', null), published: '2026-11-14T06:00:00.000Z', firstSeen: '2026-11-14T06:00:00.000Z' },
+  ] };
+  const { data, state: out } = buildData({ results: [ok('Nikkei', [fixed('k1', 'Nikkei', 'New headline text', null)])], keywords, state, now: NOW });
+  assert.deepEqual(out.items.map(i => i.link), ['https://x/k1']);
+  assert.equal(out.items[0].firstSeen, '2026-11-14T06:00:00.000Z');
+  assert.equal(data.groups[0].title, 'New headline text');
+  assert.equal(data.groups[0].published, '2026-11-14T06:00:00.000Z');
+});
+
+test('outputs newsOutletCount next to outletCount', () => {
+  const results = [
+    ok('BBC', [fixed('b1', 'BBC', 'FAA outage grounds flights', '2026-11-14T09:00:00Z')]),
+    ok('NPR', [fixed('n1', 'NPR', 'FAA outage grounds US flights', '2026-11-14T10:00:00Z')]),
+    ok('CNBC', [fixed('c1', 'CNBC', 'Flights grounded by FAA outage', '2026-11-14T11:00:00Z')]),
+    ok('Lemmy', [fixed('l1', 'Lemmy', 'FAA outage grounds flights everywhere', '2026-11-14T11:10:00Z', 'social')]),
+  ];
+  const g = buildData({ results, keywords, state: { trending: {} }, now: NOW }).data.groups[0];
+  assert.equal(g.outletCount, 4);
+  assert.equal(g.newsOutletCount, 3);
+});
+
+test('same outlet and same headline under two links shows once', () => {
+  const results = [
+    ok('BBC', [fixed('w1', 'BBC', 'FAA outage grounds flights', '2026-11-14T09:00:00Z')], { section: 'World' }),
+    ok('BBC', [fixed('t1', 'BBC', 'FAA Outage grounds flights!', '2026-11-14T09:05:00Z')], { section: 'Technology' }),
+  ];
+  const { data } = buildData({ results, keywords, state: { trending: {} }, now: NOW });
+  assert.equal(data.groups.length, 1);
+  assert.equal(data.groups[0].items.length, 1);
+});

@@ -30,7 +30,9 @@ test('writes news.json, news.js and state.json; skips disabled sources', async (
   assert.equal(data.horoscope.signs.aries, 'Fine.');
   const js = fs.readFileSync(path.join(dataDir, 'news.js'), 'utf8');
   assert.ok(js.startsWith('window.NEWS = {'));
-  assert.ok(fs.existsSync(path.join(dataDir, 'state.json')));
+  const state = JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json'), 'utf8'));
+  assert.deepEqual(state.items.map(i => i.link), ['https://a/1']);
+  assert.equal(state.items[0].firstSeen, NOW.toISOString());
 });
 
 test('keeps previous data when every source fails', async () => {

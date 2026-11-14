@@ -1,4 +1,4 @@
-const { tagItem } = require('./tag');
+const { tagItem, normalize } = require('./tag');
 const { groupItems } = require('./group');
 const { labelGroups } = require('./label');
 
@@ -12,19 +12,43 @@ function union(items, key) {
 
 function buildData({ results, keywords, state, now = new Date(), horoscope = null }) {
   const cutoff = now.getTime() - KEEP_MS;
-  const seen = new Set();
-  const items = [];
+  const nowIso = now.toISOString();
+  const clamp = iso => (Date.parse(iso) > now.getTime() ? nowIso : iso);
+
+  // Items kept from earlier runs (state.items), keyed by link.
+  const prev = new Map();
+  for (const it of (state && state.items) || []) if (it && it.link) prev.set(it.link, it);
+
+  // Fresh items win for content; firstSeen is the earliest run that saw the link.
+  // Items with no feed date use firstSeen; future dates are clamped to now.
+  const merged = new Map();
   for (const r of results) {
     if (!r.ok) continue;
     for (const it of r.items) {
-      if (Date.parse(it.published) < cutoff) continue;
-      if (seen.has(it.link)) continue;
-      seen.add(it.link);
-      items.push(tagItem(it, keywords, r.source));
+      if (merged.has(it.link)) continue;
+      const old = prev.get(it.link);
+      const firstSeen = old && old.firstSeen && old.firstSeen < nowIso ? old.firstSeen : nowIso;
+      const tagged = tagItem(it, keywords, r.source);
+      merged.set(it.link, { ...tagged, published: clamp(it.published || firstSeen), firstSeen });
     }
+  }
+  for (const [link, it] of prev) {
+    if (!merged.has(link)) merged.set(link, { ...it, published: clamp(it.published || it.firstSeen || nowIso) });
+  }
+
+  // Keep 48 h; also drop repeats of the same headline from the same outlet (e.g. two BBC sections).
+  const items = [];
+  const seenTitle = new Set();
+  for (const it of merged.values()) {
+    if (!(Date.parse(it.published) >= cutoff)) continue;
+    const key = it.outlet + '|' + normalize(it.title);
+    if (seenTitle.has(key)) continue;
+    seenTitle.add(key);
+    items.push(it);
   }
 
   const { groups, state: newState } = labelGroups(groupItems(items), state, now);
+  newState.items = items;
 
   const out = groups
     .map(g => {
@@ -40,7 +64,8 @@ function buildData({ results, keywords, state, now = new Date(), horoscope = nul
         topics: union(g.items, 'topics'),
         regions: union(g.items, 'regions'),
         outletCount: g.outletCount,
-        items: byNewest.map(({ id, topics, regions, ...rest }) => rest),
+        newsOutletCount: g.newsOutletCount,
+        items: byNewest.map(({ id, topics, regions, firstSeen, ...rest }) => rest),
       };
     })
     .sort((a, b) => b.published.localeCompare(a.published));

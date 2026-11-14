@@ -24,10 +24,11 @@ test('parses RSS items, strips HTML, drops items without link', () => {
   assert.match(a.id, /^[0-9a-f]{12}$/);
 });
 
-test('keeps numeric titles as strings and defaults missing dates to now', () => {
+test('keeps numeric titles as strings and marks missing dates as null', () => {
+  // The collector fills a missing date from the first run that saw the item (see build.js).
   const items = parseFeed(fx('sample-rss.xml'), src, NOW);
   assert.equal(items[1].title, '2026');
-  assert.equal(items[1].published, NOW.toISOString());
+  assert.equal(items[1].published, null);
 });
 
 test('parses Atom entries using the alternate link', () => {
@@ -52,4 +53,15 @@ test('trims long summaries to 300 characters', () => {
 
 test('stripHtml removes tags and collapses spaces', () => {
   assert.equal(stripHtml('<p>a</p>\n<b>b</b>&nbsp;c'), 'a b c');
+});
+
+test('keeps only absolute http(s) links', () => {
+  const xml = '<rss><channel>' +
+    '<item><title>Script link</title><link>javascript:alert(1)</link></item>' +
+    '<item><title>Bare guid</title><guid isPermaLink="false">abc-123</guid></item>' +
+    '<item><title>Relative</title><link>/news/1</link></item>' +
+    '<item><title>Good one</title><link>https://x/ok</link></item>' +
+    '<item><title>Plain http</title><guid>http://x/guid</guid></item>' +
+    '</channel></rss>';
+  assert.deepEqual(parseFeed(xml, src, NOW).map(i => i.title), ['Good one', 'Plain http']);
 });

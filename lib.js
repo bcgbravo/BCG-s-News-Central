@@ -42,8 +42,10 @@
   }
 
   function badgeText(g) {
-    if (g.label === 'confirmed') return `Confirmed · ${g.outletCount} outlets`;
-    if (g.label === 'now-confirmed') return `Now confirmed · ${g.outletCount} outlets`;
+    // News outlets only (social sources do not count toward confirmation); older data has only outletCount.
+    const n = g.newsOutletCount != null ? g.newsOutletCount : g.outletCount;
+    if (g.label === 'confirmed') return `Confirmed · ${n} outlets`;
+    if (g.label === 'now-confirmed') return `Now confirmed · ${n} outlets`;
     if (g.label === 'trending') return 'Trending online';
     return 'Single source';
   }
