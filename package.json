@@ -1,0 +1,12 @@
+{
+  "name": "news-central",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "collect": "node collector/collect.js",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "fast-xml-parser": "4.5.0"
+  }
+}

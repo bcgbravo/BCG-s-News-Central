@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Sample Atom</title>
+  <entry>
+    <title>Petrobras sobe preço do diesel</title>
+    <link rel="alternate" href="https://example.com/petrobras"/>
+    <link rel="self" href="https://example.com/self"/>
+    <updated>2026-11-13T10:30:00Z</updated>
+    <summary type="html">&lt;div&gt;A estatal anunciou reajuste.&lt;/div&gt;</summary>
+  </entry>
+</feed>
