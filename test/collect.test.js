@@ -18,7 +18,8 @@ function setup() {
 const NOW = new Date('2026-11-14T12:00:00Z');
 const RSS = '<rss><channel><item><title>Oil prices jump on supply worries</title><link>https://a/1</link><pubDate>Sat, 14 Nov 2026 11:00:00 GMT</pubDate></item></channel></rss>';
 const horoBody = JSON.stringify({ data: { horoscope: 'Fine.' } });
-const fetchOk = async url => ({ ok: true, status: 200, text: async () => RSS, json: async () => JSON.parse(horoBody) });
+const bytes = s => { const b = Buffer.from(s, 'utf8'); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+const fetchOk = async url => ({ ok: true, status: 200, headers: { get: () => 'application/rss+xml' }, arrayBuffer: async () => bytes(RSS), text: async () => RSS, json: async () => JSON.parse(horoBody) });
 
 test('writes news.json, news.js and state.json; skips disabled sources', async () => {
   const { root, dataDir } = setup();
