@@ -10,7 +10,8 @@
 
   const REGIONS = [['all', 'All'], ['brazil', 'Brazil'], ['ukraine', 'Ukraine'], ['europe', 'Europe'], ['japan', 'Japan'], ['us', 'US'], ['world', 'World']];
   const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
-  const state = { region: store.get('region', 'all'), query: '' };
+  const savedRegion = store.get('region', 'all');
+  const state = { region: REGIONS.some(([id]) => id === savedRegion) ? savedRegion : 'all', query: '' };
 
   function el(tag, props, ...kids) {
     const n = document.createElement(tag);
@@ -71,7 +72,7 @@
     $('updated').textContent = 'Updated ' + L.ageText(DATA.updated);
     const stale = L.isStale(DATA.updated);
     $('stale').hidden = !stale;
-    if (stale) $('stale').textContent = 'This news was last updated ' + L.ageText(DATA.updated) + '. The collector may not be running. Run setup-schedule.ps1 or npm run collect.';
+    if (stale) $('stale').textContent = 'This news was last updated ' + L.ageText(DATA.updated) + '. Press F5 to reload. If this message stays, the collector may not be running — see README.';
   }
   function renderHoroscope() {
     const sel = $('sign');
@@ -150,4 +151,8 @@
 
   renderRegions(); renderUpdated(); renderHoroscope(); renderColumns(); renderProblems();
   setInterval(renderUpdated, 60000);
+  // Pick up new data/news.js every 15 minutes, unless the reader is busy with the brief box or a search.
+  setInterval(() => {
+    if ($('briefBox').hidden && !$('search').value.trim()) location.reload();
+  }, 15 * 60000);
 })();

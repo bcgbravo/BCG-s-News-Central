@@ -37,7 +37,7 @@
   { "name": "Retail Dive", "url": "https://www.retaildive.com/feeds/news/", "lang": "en", "type": "news", "topics": ["oil"], "regions": [], "enabled": true },
   { "name": "CSP Daily News", "url": "https://www.cspdailynews.com/feed/", "lang": "en", "type": "news", "topics": ["oil"], "regions": [], "enabled": true },
   { "name": "ScienceDaily", "url": "https://www.sciencedaily.com/rss/top/science.xml", "lang": "en", "type": "news", "topics": ["science"], "regions": [], "enabled": true },
-  { "name": "Nature", "url": "https://www.nature.com/nature.rss", "lang": "en", "type": "news", "topics": ["science"], "regions": [], "enabled": true },
+  { "name": "Nature", "url": "https://www.nature.com/nature.rss", "lang": "en", "type": "news", "topics": ["science"], "regions": [], "enabled": false },
   { "name": "New Scientist", "url": "https://www.newscientist.com/feed/home/", "lang": "en", "type": "news", "topics": ["science"], "regions": [], "enabled": true },
   { "name": "Phys.org", "url": "https://phys.org/rss-feed/", "lang": "en", "type": "news", "topics": ["science"], "regions": [], "enabled": true },
   { "name": "Reddit", "section": "r/worldnews", "url": "https://www.reddit.com/r/worldnews/.rss", "lang": "en", "type": "social", "topics": ["politics"], "regions": [], "enabled": false },
