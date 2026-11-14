@@ -37,17 +37,18 @@ function groupItems(items) {
     let bestScore = 0;
     for (const g of groups) {
       if (t - g.newest > WINDOW_MS) continue;
+      if (g.outlets.has(it.outlet)) continue;
       let shared = 0;
-      for (const w of terms) if (g.terms.has(w)) shared++;
+      for (const w of terms) if (g.firstTerms.has(w)) shared++;
       const score = shared / Math.max(1, Math.min(terms.size, g.firstTerms.size));
       if (shared >= 2 && score >= 0.4 && score > bestScore) { best = g; bestScore = score; }
     }
     if (best) {
       best.items.push(it);
-      for (const w of terms) best.terms.add(w);
+      best.outlets.add(it.outlet);
       best.newest = Math.max(best.newest, t);
     } else {
-      groups.push({ id: it.id, items: [it], terms: new Set(terms), firstTerms: terms, newest: t });
+      groups.push({ id: it.id, items: [it], firstTerms: terms, outlets: new Set([it.outlet]), newest: t });
     }
   }
   return groups.map(g => ({ id: g.id, items: g.items }));
