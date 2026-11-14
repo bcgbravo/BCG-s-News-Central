@@ -43,3 +43,23 @@ test('getHoroscopes fetches all 12 signs, falls back to previous on failure', as
   const kept = await getHoroscopes(prev, new Date('2026-11-14T08:00:00Z'), fakeFetch(500, ''));
   assert.equal(kept, prev);
 });
+
+test('fetchSource retries once on a network error', async () => {
+  let calls = 0;
+  const flaky = async () => { calls++; if (calls === 1) throw new Error('fetch failed'); return { ok: true, status: 200, text: async () => RSS }; };
+  const r = await fetchSource(src, { fetchImpl: flaky, retryDelayMs: 0 });
+  assert.equal(r.ok, true);
+  assert.equal(calls, 2);
+  let n = 0;
+  const dead = async () => { n++; throw new Error('fetch failed'); };
+  const d = await fetchSource(src, { fetchImpl: dead, retryDelayMs: 0 });
+  assert.equal(d.ok, false);
+  assert.equal(n, 2);
+});
+
+test('fetchSource does not retry HTTP errors', async () => {
+  let n = 0;
+  const f = async () => { n++; return { ok: false, status: 503, text: async () => '' }; };
+  await fetchSource(src, { fetchImpl: f, retryDelayMs: 0 });
+  assert.equal(n, 1);
+});
