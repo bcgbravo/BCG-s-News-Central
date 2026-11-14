@@ -113,6 +113,13 @@ test('a future-dated item is clamped to now', () => {
   assert.equal(data.groups[0].published, NOW.toISOString());
 });
 
+test('a future-dated item stays at its first-seen time on later runs', () => {
+  const r = () => [ok('CSP', [fixed('f2', 'CSP', 'Sponsored post dated next week', '2026-11-17T12:00:00Z')])];
+  const run1 = buildData({ results: r(), keywords, state: { trending: {} }, now: NOW });
+  const run2 = buildData({ results: r(), keywords, state: run1.state, now: H(1) });
+  assert.equal(run2.data.groups[0].published, NOW.toISOString());
+});
+
 test('state keeps only items within 48 hours; fresh content wins, earliest firstSeen kept', () => {
   const state = { trending: {}, items: [
     { ...fixed('old', 'BBC', 'Ancient story about ports', '2026-11-12T10:00:00Z'), firstSeen: '2026-11-12T10:00:00Z' },

@@ -13,14 +13,15 @@ function union(items, key) {
 function buildData({ results, keywords, state, now = new Date(), horoscope = null }) {
   const cutoff = now.getTime() - KEEP_MS;
   const nowIso = now.toISOString();
-  const clamp = iso => (Date.parse(iso) > now.getTime() ? nowIso : iso);
+  // A future date is clamped to now on first sight, and stays at that first-seen time afterwards.
+  const clamp = (iso, firstSeen) => (Date.parse(iso) > now.getTime() ? firstSeen : iso);
 
   // Items kept from earlier runs (state.items), keyed by link.
   const prev = new Map();
   for (const it of (state && state.items) || []) if (it && it.link) prev.set(it.link, it);
 
   // Fresh items win for content; firstSeen is the earliest run that saw the link.
-  // Items with no feed date use firstSeen; future dates are clamped to now.
+  // Items with no feed date use firstSeen.
   const merged = new Map();
   for (const r of results) {
     if (!r.ok) continue;
@@ -29,11 +30,11 @@ function buildData({ results, keywords, state, now = new Date(), horoscope = nul
       const old = prev.get(it.link);
       const firstSeen = old && old.firstSeen && old.firstSeen < nowIso ? old.firstSeen : nowIso;
       const tagged = tagItem(it, keywords, r.source);
-      merged.set(it.link, { ...tagged, published: clamp(it.published || firstSeen), firstSeen });
+      merged.set(it.link, { ...tagged, published: clamp(it.published || firstSeen, firstSeen), firstSeen });
     }
   }
   for (const [link, it] of prev) {
-    if (!merged.has(link)) merged.set(link, { ...it, published: clamp(it.published || it.firstSeen || nowIso) });
+    if (!merged.has(link)) merged.set(link, { ...it, published: clamp(it.published || it.firstSeen || nowIso, it.firstSeen || nowIso) });
   }
 
   // Keep 48 h; also drop repeats of the same headline from the same outlet (e.g. two BBC sections).
