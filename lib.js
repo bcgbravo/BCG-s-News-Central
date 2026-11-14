@@ -1,0 +1,82 @@
+(function (root, factory) {
+  const lib = factory();
+  if (typeof module === 'object' && module.exports) module.exports = lib;
+  else root.NewsLib = lib;
+})(typeof self !== 'undefined' ? self : this, function () {
+  const COLUMNS = [
+    { id: 'economy', name: 'Economy' },
+    { id: 'politics', name: 'Politics' },
+    { id: 'tech', name: 'Tech / AI' },
+    { id: 'oil', name: 'Oil & Retail' },
+    { id: 'science', name: 'Science' },
+    { id: 'trending', name: 'Trending online' },
+  ];
+
+  const LABEL_TEXT = {
+    confirmed: 'Confirmed',
+    'now-confirmed': 'Now confirmed',
+    single: 'Single source',
+    trending: 'Trending online, not confirmed by news outlets',
+  };
+
+  const RANK = { confirmed: 0, 'now-confirmed': 0, single: 1, trending: 2 };
+  const newestFirst = (a, b) => b.published.localeCompare(a.published);
+
+  function matchesFilter(g, { region = 'all', query = '' } = {}) {
+    if (region !== 'all' && !g.regions.includes(region)) return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return g.items.some(i => (i.title + ' ' + (i.summary || '') + ' ' + i.outlet).toLowerCase().includes(q));
+  }
+
+  function inColumn(g, col) {
+    if (col === 'search') return true;
+    if (col === 'trending') return g.label === 'trending';
+    return g.label !== 'trending' && g.topics.includes(col);
+  }
+
+  function columnGroups(groups, col, filter = {}) {
+    const list = groups.filter(g => inColumn(g, col) && matchesFilter(g, filter));
+    if (col === 'trending' || col === 'search') return list.sort(newestFirst);
+    return list.sort((a, b) => (RANK[a.label] - RANK[b.label]) || newestFirst(a, b));
+  }
+
+  function badgeText(g) {
+    if (g.label === 'confirmed') return `Confirmed · ${g.outletCount} outlets`;
+    if (g.label === 'now-confirmed') return `Now confirmed · ${g.outletCount} outlets`;
+    if (g.label === 'trending') return 'Trending online';
+    return 'Single source';
+  }
+
+  function ageText(iso, now = new Date()) {
+    const min = Math.max(0, Math.round((now - new Date(iso)) / 60000));
+    if (min < 1) return 'just now';
+    if (min < 60) return min + ' min ago';
+    const h = Math.round(min / 60);
+    if (h < 24) return h + ' h ago';
+    return Math.round(h / 24) + ' d ago';
+  }
+
+  function isStale(updatedIso, now = new Date()) {
+    return now - new Date(updatedIso) > 60 * 60000;
+  }
+
+  function buildBriefPrompt(groups, heading) {
+    const lines = [
+      `Please give me a short briefing on: ${heading}.`,
+      'Use the news items below. Say what happened, which facts are confirmed by several outlets and which come from a single source or only from social media, and point out where outlets disagree. Some items are in Spanish or Portuguese; answer in English.',
+      '',
+    ];
+    groups.forEach((g, n) => {
+      lines.push(`${n + 1}. ${g.title} [${LABEL_TEXT[g.label]}]`);
+      g.items.slice(0, 8).forEach(i => {
+        lines.push(`   - ${i.outlet} (${i.published.slice(0, 16).replace('T', ' ')} UTC): ${i.title}`);
+        if (i.summary) lines.push(`     ${i.summary}`);
+        lines.push(`     ${i.link}`);
+      });
+    });
+    return lines.join('\n');
+  }
+
+  return { COLUMNS, LABEL_TEXT, matchesFilter, columnGroups, badgeText, ageText, isStale, buildBriefPrompt };
+});

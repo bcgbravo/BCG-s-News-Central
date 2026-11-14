@@ -1,0 +1,58 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../lib');
+
+const NOW = new Date('2026-11-14T12:00:00Z');
+const grp = (id, label, topics, regions, published, title = 'Story ' + id) => ({
+  id, label, topics, regions, published, title, outlet: 'BBC', link: 'https://x/' + id, outletCount: 3,
+  items: [{ title, summary: 'Summary of ' + id, link: 'https://x/' + id, outlet: 'BBC', lang: 'en', type: 'news', published }],
+});
+const groups = [
+  grp('a', 'single', ['oil'], ['brazil'], '2026-11-14T11:00:00Z', 'Petrobras diesel'),
+  grp('b', 'confirmed', ['oil'], ['world'], '2026-11-14T09:00:00Z', 'OPEC talks'),
+  grp('c', 'trending', ['tech'], ['world'], '2026-11-14T11:30:00Z', 'New model rumour'),
+  grp('d', 'now-confirmed', ['tech'], ['us'], '2026-11-14T10:00:00Z', 'FAA outage'),
+];
+
+test('columns list', () => {
+  assert.deepEqual(L.COLUMNS.map(c => c.name), ['Economy', 'Politics', 'Tech / AI', 'Oil & Retail', 'Science', 'Trending online']);
+});
+
+test('topic column puts confirmed first, excludes trending', () => {
+  assert.deepEqual(L.columnGroups(groups, 'oil', {}).map(g => g.id), ['b', 'a']);
+  assert.deepEqual(L.columnGroups(groups, 'tech', {}).map(g => g.id), ['d']);
+});
+
+test('trending column only has trending groups', () => {
+  assert.deepEqual(L.columnGroups(groups, 'trending', {}).map(g => g.id), ['c']);
+});
+
+test('region and search filters', () => {
+  assert.deepEqual(L.columnGroups(groups, 'oil', { region: 'brazil' }).map(g => g.id), ['a']);
+  assert.deepEqual(L.columnGroups(groups, 'search', { query: 'faa' }).map(g => g.id), ['d']);
+  assert.equal(L.matchesFilter(groups[0], { query: 'summary of a' }), true);
+  assert.equal(L.matchesFilter(groups[0], { query: 'nothing' }), false);
+});
+
+test('badge, age and stale texts', () => {
+  assert.equal(L.badgeText(groups[1]), 'Confirmed · 3 outlets');
+  assert.equal(L.badgeText(groups[3]), 'Now confirmed · 3 outlets');
+  assert.equal(L.badgeText(groups[0]), 'Single source');
+  assert.equal(L.badgeText(groups[2]), 'Trending online');
+  assert.equal(L.ageText('2026-11-14T11:59:40Z', NOW), 'just now');
+  assert.equal(L.ageText('2026-11-14T11:15:00Z', NOW), '45 min ago');
+  assert.equal(L.ageText('2026-11-14T07:00:00Z', NOW), '5 h ago');
+  assert.equal(L.ageText('2026-11-12T12:00:00Z', NOW), '2 d ago');
+  assert.equal(L.isStale('2026-11-14T10:59:00Z', NOW), true);
+  assert.equal(L.isStale('2026-11-14T11:30:00Z', NOW), false);
+});
+
+test('brief prompt lists stories, labels, outlets and links', () => {
+  const p = L.buildBriefPrompt([groups[3], groups[2]], 'Tech / AI');
+  assert.match(p, /briefing on: Tech \/ AI/);
+  assert.match(p, /1\. FAA outage \[Now confirmed\]/);
+  assert.match(p, /2\. New model rumour \[Trending online, not confirmed by news outlets\]/);
+  assert.match(p, /BBC \(2026-11-14 10:00 UTC\): FAA outage/);
+  assert.match(p, /https:\/\/x\/d/);
+  assert.match(p, /confirmed by several outlets/);
+});
