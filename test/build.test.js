@@ -13,7 +13,7 @@ test('builds labelled groups newest first with source report', () => {
     ok('BBC', [item('BBC', 'FAA outage grounds flights', '2026-11-14T09:00:00Z')]),
     ok('NPR', [item('NPR', 'FAA outage grounds US flights', '2026-11-14T10:00:00Z')]),
     ok('CNBC', [item('CNBC', 'Flights grounded by FAA outage', '2026-11-14T11:00:00Z')]),
-    ok('Folha', [item('Folha', 'Petrobras sobe diesel', '2026-11-14T11:30:00Z')], { topics: ['oil'], regions: ['brazil'] }),
+    ok('Folha', [item('Folha', 'Petrobras sobe diesel', '2026-11-14T11:30:00Z')], { topics: ['oil'], regions: ['latam'] }),
     { source: { name: 'Broken' }, ok: false, items: [], error: 'HTTP 500' },
   ];
   const { data, state } = buildData({ results, keywords, state: { trending: {} }, now: NOW, horoscope: null });
@@ -23,7 +23,7 @@ test('builds labelled groups newest first with source report', () => {
   assert.equal(petro.title, 'Petrobras sobe diesel');
   assert.equal(petro.label, 'single');
   assert.deepEqual(petro.topics, ['oil']);
-  assert.deepEqual(petro.regions, ['brazil']);
+  assert.deepEqual(petro.regions, ['latam']);
   assert.equal(faa.label, 'confirmed');
   assert.equal(faa.outletCount, 3);
   assert.equal(faa.title, 'Flights grounded by FAA outage');
@@ -152,4 +152,10 @@ test('same outlet and same headline under two links shows once', () => {
   const { data } = buildData({ results, keywords, state: { trending: {} }, now: NOW });
   assert.equal(data.groups.length, 1);
   assert.equal(data.groups[0].items.length, 1);
+});
+
+test('saved items with the old brazil region are read as latam', () => {
+  const old = { ...fixed('p1', 'Folha', 'Petrobras sobe diesel', '2026-11-14T11:00:00Z'), regions: ['brazil'], firstSeen: '2026-11-14T11:00:00.000Z' };
+  const { data } = buildData({ results: [ok('BBC', [])], keywords, state: { trending: {}, items: [old] }, now: NOW });
+  assert.deepEqual(data.groups[0].regions, ['latam']);
 });

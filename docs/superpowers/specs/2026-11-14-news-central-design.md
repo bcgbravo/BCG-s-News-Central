@@ -11,7 +11,7 @@ A personal news desk that shows the latest news from free sources, grouped by to
 
 - Reads English, Spanish and Portuguese. Headlines are shown in their original language; no translation.
 - Topics of interest: Economy, Politics, Tech / AI, Oil & Retail (retail petroleum industry), Science. Plus a daily horoscope.
-- Regions of interest: Brazil, Ukraine, Europe, Japan, plus US and World.
+- Regions of interest: Latin America (Brazil first), Ukraine, Europe, Japan, plus US and World.
 - Has subscriptions (El País and others). Paywalled articles open in the user's own browser, where they are already logged in.
 
 ## Delivery stages
@@ -55,7 +55,7 @@ Opened by double-clicking `index.html`. Loads `data/news.js`, then draws the pag
 
 **Layout: topic columns (chosen option B).**
 
-- **Top bar:** region filters (All, Brazil, Ukraine, Europe, Japan, US, World), search box, "Updated N min ago", light/dark switch.
+- **Top bar:** region filters (All, Latin America, Ukraine, Europe, Japan, US, World), search box, "Updated N min ago", light/dark switch.
 - **Columns:** Economy, Politics, Tech / AI, Oil & Retail, Science, Trending online. On a PC they sit side by side and scroll sideways if the window is narrow. On a phone, one column fills the screen and the user swipes between columns, with tabs showing the column names.
 - **Story card:** badge, headline (original language), lead outlet, age, outlet count. Clicking expands the card to list every outlet's headline, each linking to the full article in a new tab.
 - **Order inside a column:** Confirmed and Now confirmed first, by newest, then Single source by newest. The Trending online column is sorted by newest.
@@ -70,7 +70,7 @@ Each entry: name, feed URL, language, type (news or social), default topics, def
 - **World / wire:** Reuters (via available feeds), AP, BBC World, Al Jazeera, The Guardian World, Deutsche Welle.
 - **Economy:** BBC Business, Guardian Business, CNBC, MarketWatch.
 - **Politics / Europe:** Politico Europe, Euronews, El País (Internacional, Economía), France 24 (English).
-- **Brazil:** Folha de S.Paulo, G1, Agência Brasil, BBC Brasil.
+- **Latin America:** Folha de S.Paulo, G1, Agência Brasil, BBC Brasil (Portuguese); BBC Mundo, El Tiempo Latinoamérica (Spanish); MercoPress (English). Under this filter a story shows its Portuguese headline when a Portuguese outlet covers it, else its Spanish one.
 - **Ukraine:** Kyiv Independent, Ukrainska Pravda (English), Meduza (English).
 - **Japan:** NHK World, Japan Times, Nikkei Asia (headlines).
 - **Tech / AI:** Ars Technica, The Verge, TechCrunch, MIT Technology Review.

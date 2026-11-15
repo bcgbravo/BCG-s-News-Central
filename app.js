@@ -8,9 +8,11 @@
     set(k, v) { try { localStorage.setItem('nc-' + k, v); } catch (e) {} },
   };
 
-  const REGIONS = [['all', 'All'], ['brazil', 'Brazil'], ['ukraine', 'Ukraine'], ['europe', 'Europe'], ['japan', 'Japan'], ['us', 'US'], ['world', 'World']];
+  const REGIONS = [['all', 'All'], ['latam', 'Latin America'], ['ukraine', 'Ukraine'], ['europe', 'Europe'], ['japan', 'Japan'], ['us', 'US'], ['world', 'World']];
   const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
-  const savedRegion = store.get('region', 'all');
+  // 'brazil' was the earlier name of the Latin America filter.
+  const storedRegion = store.get('region', 'all');
+  const savedRegion = storedRegion === 'brazil' ? 'latam' : storedRegion;
   const state = { region: REGIONS.some(([id]) => id === savedRegion) ? savedRegion : 'all', query: '' };
 
   function el(tag, props, ...kids) {
@@ -113,6 +115,7 @@
   /* Columns */
   function card(g) {
     const items = g.items;
+    const lead = L.leadFor(g, state.region);
     const more = items.length > 8 ? el('li', null, `+${items.length - 8} more`) : null;
     const list = items.length > 1 ? el('details', null,
       el('summary', null, `All ${g.outletCount} outlets (${items.length} articles)`),
@@ -123,8 +126,8 @@
       el('div', { class: 'card-top' },
         el('span', { class: 'badge ' + g.label }, L.badgeText(g)),
         el('button', { type: 'button', class: 'brief-btn', onclick: () => brief([g], g.title) }, 'Brief me')),
-      el('a', { class: 'headline', href: g.link, target: '_blank', rel: 'noopener', lang: items[0] && items[0].lang }, g.title),
-      el('div', { class: 'src' }, `${g.outlet} · ${L.ageText(g.published)}`),
+      el('a', { class: 'headline', href: lead.link, target: '_blank', rel: 'noopener', lang: lead.lang }, lead.title),
+      el('div', { class: 'src' }, `${lead.outlet} · ${L.ageText(lead.published)}`),
       list);
   }
 

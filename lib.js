@@ -80,5 +80,17 @@
     return lines.join('\n');
   }
 
-  return { COLUMNS, LABEL_TEXT, matchesFilter, columnGroups, badgeText, ageText, isStale, buildBriefPrompt };
+  // Under the Latin America filter, show a story's headline from a Portuguese outlet when one
+  // covers it, else from a Spanish one; otherwise the usual lead headline.
+  const LOCAL_LANGS = { latam: ['pt', 'es'] };
+  function leadFor(g, region) {
+    for (const lang of LOCAL_LANGS[region] || []) {
+      const i = g.items.find(x => x.lang === lang && x.type !== 'social');
+      if (i) return { title: i.title, link: i.link, outlet: i.outlet, published: i.published, lang: i.lang };
+    }
+    const first = g.items[0];
+    return { title: g.title, link: g.link, outlet: g.outlet, published: g.published, lang: first && first.lang };
+  }
+
+  return { COLUMNS, LABEL_TEXT, matchesFilter, columnGroups, badgeText, ageText, isStale, buildBriefPrompt, leadFor };
 });

@@ -18,7 +18,8 @@ function buildData({ results, keywords, state, now = new Date(), horoscope = nul
 
   // Items kept from earlier runs (state.items), keyed by link.
   const prev = new Map();
-  for (const it of (state && state.items) || []) if (it && it.link) prev.set(it.link, it);
+  // Items saved before the Brazil filter became Latin America carry the old region id.
+  for (const it of (state && state.items) || []) if (it && it.link) prev.set(it.link, Array.isArray(it.regions) ? { ...it, regions: it.regions.map(r => (r === 'brazil' ? 'latam' : r)) } : it);
 
   // Fresh items win for content; firstSeen is the earliest run that saw the link.
   // Items with no feed date use firstSeen.

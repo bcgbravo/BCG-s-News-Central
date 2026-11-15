@@ -8,7 +8,7 @@ const grp = (id, label, topics, regions, published, title = 'Story ' + id) => ({
   items: [{ title, summary: 'Summary of ' + id, link: 'https://x/' + id, outlet: 'BBC', lang: 'en', type: 'news', published }],
 });
 const groups = [
-  grp('a', 'single', ['oil'], ['brazil'], '2026-11-14T11:00:00Z', 'Petrobras diesel'),
+  grp('a', 'single', ['oil'], ['latam'], '2026-11-14T11:00:00Z', 'Petrobras diesel'),
   grp('b', 'confirmed', ['oil'], ['world'], '2026-11-14T09:00:00Z', 'OPEC talks'),
   grp('c', 'trending', ['tech'], ['world'], '2026-11-14T11:30:00Z', 'New model rumour'),
   grp('d', 'now-confirmed', ['tech'], ['us'], '2026-11-14T10:00:00Z', 'FAA outage'),
@@ -28,7 +28,7 @@ test('trending column only has trending groups', () => {
 });
 
 test('region and search filters', () => {
-  assert.deepEqual(L.columnGroups(groups, 'oil', { region: 'brazil' }).map(g => g.id), ['a']);
+  assert.deepEqual(L.columnGroups(groups, 'oil', { region: 'latam' }).map(g => g.id), ['a']);
   assert.deepEqual(L.columnGroups(groups, 'search', { query: 'faa' }).map(g => g.id), ['d']);
   assert.equal(L.matchesFilter(groups[0], { query: 'summary of a' }), true);
   assert.equal(L.matchesFilter(groups[0], { query: 'nothing' }), false);
@@ -55,4 +55,21 @@ test('brief prompt lists stories, labels, outlets and links', () => {
   assert.match(p, /BBC \(2026-11-14 10:00 UTC\): FAA outage/);
   assert.match(p, /https:\/\/x\/d/);
   assert.match(p, /confirmed by several outlets/);
+});
+
+test('leadFor shows a Portuguese, then Spanish, headline under Latin America', () => {
+  const at = '2026-11-14T10:00:00Z';
+  const g = {
+    title: 'Brazil cuts rates', link: 'https://en/1', outlet: 'BBC', published: at,
+    items: [
+      { title: 'Brazil cuts rates', link: 'https://en/1', outlet: 'BBC', lang: 'en', type: 'news', published: at },
+      { title: 'Brasil baja tasas', link: 'https://es/1', outlet: 'El País', lang: 'es', type: 'news', published: at },
+      { title: 'Copom corta juros', link: 'https://pt/1', outlet: 'Folha', lang: 'pt', type: 'news', published: at },
+    ],
+  };
+  assert.equal(L.leadFor(g, 'latam').title, 'Copom corta juros');
+  assert.equal(L.leadFor(g, 'latam').outlet, 'Folha');
+  assert.equal(L.leadFor({ ...g, items: g.items.slice(0, 2) }, 'latam').title, 'Brasil baja tasas');
+  assert.equal(L.leadFor(g, 'all').title, 'Brazil cuts rates');
+  assert.equal(L.leadFor(g, 'europe').lang, 'en');
 });

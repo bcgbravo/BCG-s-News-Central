@@ -12,7 +12,7 @@ test('normalize lowercases, strips accents and punctuation', () => {
 test('tags English, Spanish and Portuguese headlines', () => {
   const a = tagItem(item('Petrobras raises diesel prices'), keywords);
   assert.ok(a.topics.includes('oil'));
-  assert.ok(a.regions.includes('brazil'));
+  assert.ok(a.regions.includes('latam'));
 
   const b = tagItem(item('El BCE mantiene los tipos', 'La inflación en Europa baja'), keywords);
   assert.ok(b.topics.includes('economy'));
@@ -47,4 +47,9 @@ test('does not mutate the input item', () => {
   const it = item('Oil prices rise');
   tagItem(it, keywords);
   assert.deepEqual(it.topics, []);
+});
+
+test('Latin America region covers Spanish-speaking countries too', () => {
+  assert.ok(tagItem(item('Milei anuncia nuevo plan económico en Argentina'), keywords).regions.includes('latam'));
+  assert.ok(tagItem(item('Sheinbaum meets US envoy in Mexico City'), keywords).regions.includes('latam'));
 });
