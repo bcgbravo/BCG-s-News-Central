@@ -154,8 +154,20 @@ test('same outlet and same headline under two links shows once', () => {
   assert.equal(data.groups[0].items.length, 1);
 });
 
-test('saved items with the old brazil region are read as latam', () => {
+test('saved items are tagged again with the current keywords and source regions', () => {
   const old = { ...fixed('p1', 'Folha', 'Petrobras sobe diesel', '2026-11-14T11:00:00Z'), regions: ['brazil'], firstSeen: '2026-11-14T11:00:00.000Z' };
-  const { data } = buildData({ results: [ok('BBC', [])], keywords, state: { trending: {}, items: [old] }, now: NOW });
+  const folha = { source: { name: 'Folha', regions: ['latam'] }, ok: true, items: [] };
+  const { data } = buildData({ results: [folha], keywords, state: { trending: {}, items: [old] }, now: NOW });
   assert.deepEqual(data.groups[0].regions, ['latam']);
+});
+
+test('a home region counts only when every article in the story carries it', () => {
+  const r = [
+    { source: { name: 'Folha', regions: ['latam'] }, ok: true, items: [fixed('f1', 'Folha', 'Nvidia board rules out Huang return', '2026-11-14T10:00:00Z')] },
+    ok('CNBC', [fixed('c1', 'CNBC', 'Nvidia board rules out Huang return as CEO', '2026-11-14T11:00:00Z')]),
+    { source: { name: 'G1', regions: ['latam'] }, ok: true, items: [fixed('g1', 'G1', 'Prefeitura anuncia obras na avenida central', '2026-11-14T09:00:00Z')] },
+  ];
+  const { data } = buildData({ results: r, keywords, state: { trending: {} }, now: NOW });
+  assert.deepEqual(data.groups.find(g => g.title.includes('Nvidia')).regions, ['world']);
+  assert.deepEqual(data.groups.find(g => g.title.includes('Prefeitura')).regions, ['latam']);
 });

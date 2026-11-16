@@ -10,6 +10,17 @@ function union(items, key) {
   return [...s];
 }
 
+// A source's home region (e.g. Folha = Latin America) counts for a story only when every
+// article in it carries that region; if outlets from elsewhere cover it, it is not local news.
+function groupRegions(items) {
+  const s = new Set();
+  for (const i of items) {
+    for (const r of i.regions || []) if (!i.homeRegion || items.every(j => (j.regions || []).includes(r))) s.add(r);
+  }
+  if (s.size === 0) s.add('world');
+  return [...s];
+}
+
 function buildData({ results, keywords, state, now = new Date(), horoscope = null }) {
   const cutoff = now.getTime() - KEEP_MS;
   const nowIso = now.toISOString();
@@ -19,7 +30,14 @@ function buildData({ results, keywords, state, now = new Date(), horoscope = nul
   // Items kept from earlier runs (state.items), keyed by link.
   const prev = new Map();
   // Items saved before the Brazil filter became Latin America carry the old region id.
-  for (const it of (state && state.items) || []) if (it && it.link) prev.set(it.link, Array.isArray(it.regions) ? { ...it, regions: it.regions.map(r => (r === 'brazil' ? 'latam' : r)) } : it);
+  // Saved items are tagged again each run, so keyword and source changes apply to them too.
+  const sourceOf = new Map(results.map(r => [r.source.name, r.source]));
+  for (const it of (state && state.items) || []) {
+    if (!it || !it.link) continue;
+    const src = sourceOf.get(it.outlet);
+    const fresh = tagItem(it, keywords, { regions: src ? src.regions : [] });
+    prev.set(it.link, { ...it, topics: [...new Set([...(it.topics || []), ...fresh.topics])], regions: fresh.regions, homeRegion: fresh.homeRegion });
+  }
 
   // Fresh items win for content; firstSeen is the earliest run that saw the link.
   // Items with no feed date use firstSeen.
@@ -64,10 +82,10 @@ function buildData({ results, keywords, state, now = new Date(), horoscope = nul
         link: lead.link,
         published: byNewest[0].published,
         topics: union(g.items, 'topics'),
-        regions: union(g.items, 'regions'),
+        regions: groupRegions(g.items),
         outletCount: g.outletCount,
         newsOutletCount: g.newsOutletCount,
-        items: byNewest.map(({ id, topics, regions, firstSeen, ...rest }) => rest),
+        items: byNewest.map(({ id, topics, regions, firstSeen, homeRegion, ...rest }) => rest),
       };
     })
     .sort((a, b) => b.published.localeCompare(a.published));

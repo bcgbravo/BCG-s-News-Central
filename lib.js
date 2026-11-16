@@ -37,8 +37,22 @@
 
   function columnGroups(groups, col, filter = {}) {
     const list = groups.filter(g => inColumn(g, col) && matchesFilter(g, filter));
-    if (col === 'trending' || col === 'search') return list.sort(newestFirst);
-    return list.sort((a, b) => (RANK[a.label] - RANK[b.label]) || newestFirst(a, b));
+    if (col === 'trending' || col === 'search') list.sort(newestFirst);
+    else list.sort((a, b) => (RANK[a.label] - RANK[b.label]) || newestFirst(a, b));
+    return filter.region === 'latam' ? alternateBrazil(list) : list;
+  }
+
+  // Brazilian outlets are many and confirm each other, so under Latin America they would fill
+  // the top of every column. Alternate Portuguese-led and other cards, each keeping its order.
+  function alternateBrazil(list) {
+    const pt = [], rest = [];
+    for (const g of list) (leadFor(g, 'latam').lang === 'pt' ? pt : rest).push(g);
+    const out = [];
+    for (let i = 0; i < Math.max(pt.length, rest.length); i++) {
+      if (i < rest.length) out.push(rest[i]);
+      if (i < pt.length) out.push(pt[i]);
+    }
+    return out;
   }
 
   function badgeText(g) {

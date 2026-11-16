@@ -53,3 +53,10 @@ test('Latin America region covers Spanish-speaking countries too', () => {
   assert.ok(tagItem(item('Milei anuncia nuevo plan económico en Argentina'), keywords).regions.includes('latam'));
   assert.ok(tagItem(item('Sheinbaum meets US envoy in Mexico City'), keywords).regions.includes('latam'));
 });
+
+test('a source home region is dropped when the story is clearly about another region', () => {
+  const src = { regions: ['latam'] };
+  assert.deepEqual(tagItem(item('Conselho da Nvidia descarta retorno; Trump comenta'), keywords, src).regions, ['us']);
+  assert.deepEqual(tagItem(item('Prefeitura anuncia obras na avenida'), keywords, src).regions, ['latam']);
+  assert.ok(tagItem(item('Lula e Trump se reúnem'), keywords, src).regions.includes('latam'));
+});

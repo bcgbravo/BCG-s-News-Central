@@ -73,3 +73,12 @@ test('leadFor shows a Portuguese, then Spanish, headline under Latin America', (
   assert.equal(L.leadFor(g, 'all').title, 'Brazil cuts rates');
   assert.equal(L.leadFor(g, 'europe').lang, 'en');
 });
+
+test('under Latin America, Spanish-speaking and Brazilian stories alternate', () => {
+  const at = h => `2026-11-14T${String(h).padStart(2, '0')}:00:00Z`;
+  const mk = (id, label, lang, h) => ({ id, label, topics: ['politics'], regions: ['latam'], published: at(h), title: id, outlet: 'O', link: 'https://x/' + id,
+    items: [{ title: id, link: 'https://x/' + id, outlet: 'O', lang, type: 'news', published: at(h) }] });
+  const list = [mk('br1', 'confirmed', 'pt', 9), mk('br2', 'confirmed', 'pt', 8), mk('br3', 'single', 'pt', 11), mk('ar1', 'single', 'es', 10), mk('pe1', 'single', 'es', 7)];
+  assert.deepEqual(L.columnGroups(list, 'politics', { region: 'latam' }).map(g => g.id), ['ar1', 'br1', 'pe1', 'br2', 'br3']);
+  assert.deepEqual(L.columnGroups(list, 'politics', {}).map(g => g.id), ['br1', 'br2', 'br3', 'ar1', 'pe1']);
+});

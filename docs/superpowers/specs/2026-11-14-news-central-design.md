@@ -70,7 +70,7 @@ Each entry: name, feed URL, language, type (news or social), default topics, def
 - **World / wire:** Reuters (via available feeds), AP, BBC World, Al Jazeera, The Guardian World, Deutsche Welle.
 - **Economy:** BBC Business, Guardian Business, CNBC, MarketWatch.
 - **Politics / Europe:** Politico Europe, Euronews, El País (Internacional, Economía), France 24 (English).
-- **Latin America:** Folha de S.Paulo, G1, Agência Brasil, BBC Brasil (Portuguese); BBC Mundo, El Tiempo Latinoamérica (Spanish); MercoPress (English). Under this filter a story shows its Portuguese headline when a Portuguese outlet covers it, else its Spanish one.
+- **Latin America:** Folha de S.Paulo, G1, Agência Brasil, BBC Brasil (Portuguese); BBC Mundo, El Tiempo (Latinoamérica, Política, Economía), Infobae América, Clarín (Argentina), El Comercio (Peru), El Pitazo and Tal Cual (Venezuela) (Spanish); MercoPress (English). Under this filter a story shows its Portuguese headline when a Portuguese outlet covers it, else its Spanish one, and Brazilian and Spanish-speaking stories alternate. A source's home region applies only when the headline names no other region and every outlet covering the story shares that region.
 - **Ukraine:** Kyiv Independent, Ukrainska Pravda (English), Meduza (English).
 - **Japan:** NHK World, Japan Times, Nikkei Asia (headlines).
 - **Tech / AI:** Ars Technica, The Verge, TechCrunch, MIT Technology Review.
