@@ -43,8 +43,8 @@ test('badge, age and stale texts', () => {
   assert.equal(L.ageText('2026-11-14T11:15:00Z', NOW), '45 min ago');
   assert.equal(L.ageText('2026-11-14T07:00:00Z', NOW), '5 h ago');
   assert.equal(L.ageText('2026-11-12T12:00:00Z', NOW), '2 d ago');
-  assert.equal(L.isStale('2026-11-14T10:59:00Z', NOW), true);
-  assert.equal(L.isStale('2026-11-14T11:30:00Z', NOW), false);
+  assert.equal(L.isStale('2026-11-14T10:29:00Z', NOW), true);
+  assert.equal(L.isStale('2026-11-14T10:59:00Z', NOW), false);
 });
 
 test('brief prompt lists stories, labels, outlets and links', () => {
@@ -81,4 +81,14 @@ test('under Latin America, Spanish-speaking and Brazilian stories alternate', ()
   const list = [mk('br1', 'confirmed', 'pt', 9), mk('br2', 'confirmed', 'pt', 8), mk('br3', 'single', 'pt', 11), mk('ar1', 'single', 'es', 10), mk('pe1', 'single', 'es', 7)];
   assert.deepEqual(L.columnGroups(list, 'politics', { region: 'latam' }).map(g => g.id), ['ar1', 'br1', 'pe1', 'br2', 'br3']);
   assert.deepEqual(L.columnGroups(list, 'politics', {}).map(g => g.id), ['br1', 'br2', 'br3', 'ar1', 'pe1']);
+});
+
+test('a story with a main topic shows only in that column; search still finds it', () => {
+  const both = { ...grp('e', 'confirmed', ['economy', 'politics'], ['world'], '2026-11-14T08:00:00Z', 'Tariff vote'), topic: 'politics' };
+  assert.deepEqual(L.columnGroups([both], 'politics', {}).map(g => g.id), ['e']);
+  assert.deepEqual(L.columnGroups([both], 'economy', {}).map(g => g.id), []);
+  assert.deepEqual(L.columnGroups([both], 'search', { query: 'tariff' }).map(g => g.id), ['e']);
+  // Older data without a main topic keeps the old behaviour.
+  const old = grp('f', 'single', ['economy', 'politics'], ['world'], '2026-11-14T08:00:00Z');
+  assert.deepEqual(L.columnGroups([old], 'economy', {}).map(g => g.id), ['f']);
 });

@@ -33,4 +33,4 @@ function tagItem(item, keywords, source = {}) {
   return { ...item, topics: [...topics], regions: [...regions], homeRegion };
 }
 
-module.exports = { tagItem, normalize };
+module.exports = { tagItem, normalize, matchesAny };

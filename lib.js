@@ -32,7 +32,9 @@
   function inColumn(g, col) {
     if (col === 'search') return true;
     if (col === 'trending') return g.label === 'trending';
-    return g.label !== 'trending' && g.topics.includes(col);
+    if (g.label === 'trending') return false;
+    // A story shows only under its main topic; older data without one uses every topic.
+    return g.topic !== undefined ? g.topic === col : g.topics.includes(col);
   }
 
   function columnGroups(groups, col, filter = {}) {
@@ -74,7 +76,8 @@
   }
 
   function isStale(updatedIso, now = new Date()) {
-    return now - new Date(updatedIso) > 60 * 60000;
+    // 90 min: the online copy updates every 30 min and GitHub can start a run late.
+    return now - new Date(updatedIso) > 90 * 60000;
   }
 
   function buildBriefPrompt(groups, heading) {

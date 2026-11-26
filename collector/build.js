@@ -1,4 +1,4 @@
-const { tagItem, normalize } = require('./tag');
+const { tagItem, normalize, matchesAny } = require('./tag');
 const { groupItems } = require('./group');
 const { labelGroups } = require('./label');
 
@@ -19,6 +19,23 @@ function groupRegions(items) {
   }
   if (s.size === 0) s.add('world');
   return [...s];
+}
+
+// One main topic per story, so a card shows in one column only. Each item tagged with a topic
+// scores a point for it, and a headline naming the topic scores another. A tie goes to the topic
+// listed first in keywords.json (the column order).
+function mainTopic(items, keywords) {
+  let best = null;
+  let bestScore = 0;
+  for (const [id, list] of Object.entries(keywords.topics || {})) {
+    let score = 0;
+    for (const i of items) {
+      if ((i.topics || []).includes(id)) score++;
+      if (matchesAny(normalize(i.title), list)) score++;
+    }
+    if (score > bestScore) { best = id; bestScore = score; }
+  }
+  return best;
 }
 
 function buildData({ results, keywords, state, now = new Date(), horoscope = null }) {
@@ -81,6 +98,7 @@ function buildData({ results, keywords, state, now = new Date(), horoscope = nul
         outlet: lead.outlet,
         link: lead.link,
         published: byNewest[0].published,
+        topic: mainTopic(g.items, keywords),
         topics: union(g.items, 'topics'),
         regions: groupRegions(g.items),
         outletCount: g.outletCount,

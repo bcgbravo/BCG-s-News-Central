@@ -171,3 +171,27 @@ test('a home region counts only when every article in the story carries it', () 
   assert.deepEqual(data.groups.find(g => g.title.includes('Nvidia')).regions, ['world']);
   assert.deepEqual(data.groups.find(g => g.title.includes('Prefeitura')).regions, ['latam']);
 });
+
+test('each story gets one main topic, so it shows in one column only', () => {
+  const kw = { topics: { economy: ['tariff*', 'market*'], politics: ['election', 'president'], oil: ['oil'] }, regions: {} };
+  const results = [
+    // Title says tariffs and president; two items lean economy (title + Business section), so economy wins.
+    ok('BBC', [item('BBC', 'President announces new tariffs on steel imports', '2026-11-14T09:00:00Z')], { topics: ['economy'] }),
+    ok('NPR', [item('NPR', 'Steel tariffs announced by the president', '2026-11-14T10:00:00Z')]),
+    // Only the summary mentions oil; the title is about the election, so politics wins.
+    ok('DW', [{ ...item('DW', 'Election result contested in Caracas', '2026-11-14T11:00:00Z'), summary: 'oil exports at stake' }]),
+    // Even tie (one keyword each in the title) goes to the first column, Economy.
+    ok('CNBC', [item('CNBC', 'Oil market slides', '2026-11-14T11:30:00Z')]),
+  ];
+  const { data } = buildData({ results, keywords: kw, state: { trending: {} }, now: NOW });
+  const by = t => data.groups.find(g => g.title.includes(t));
+  assert.equal(by('tariffs').topic, 'economy');
+  assert.ok(by('tariffs').topics.includes('politics'));
+  assert.equal(by('Election').topic, 'politics');
+  assert.equal(by('Oil market').topic, 'economy');
+});
+
+test('a story with no topic has no main topic', () => {
+  const { data } = buildData({ results: [ok('BBC', [item('BBC', 'Weather is nice', '2026-11-14T09:00:00Z')])], keywords: { topics: { tech: ['ai'] }, regions: {} }, state: { trending: {} }, now: NOW });
+  assert.equal(data.groups[0].topic, null);
+});
