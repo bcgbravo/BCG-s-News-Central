@@ -1,4 +1,4 @@
-# News Central
+# BCG's News Central
 
 Personal news desk: latest headlines from free news feeds, grouped by topic and region, with labels showing how well each story is confirmed.
 
