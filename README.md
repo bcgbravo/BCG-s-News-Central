@@ -22,12 +22,13 @@ Remove the schedule: `powershell -ExecutionPolicy Bypass -File setup-schedule.ps
 
 ## On your phone
 
-A GitHub job (`.github/workflows/publish.yml`) collects the news every 30 minutes on GitHub's servers and publishes the page to Cloudflare Pages, behind a Cloudflare Access email login. It works with the laptop off.
+A GitHub job (`.github/workflows/publish.yml`) collects the news every 15 minutes on GitHub's servers and publishes the page to GitHub Pages: https://bcgbravo.github.io/BCG-s-News-Central/ . It works with the laptop off. The page is public (anyone with the address can read it).
 
-- Open the Pages address in Chrome on Android, sign in with your email code, then use ⋮ > **Add to Home screen**.
-- The repository needs two secrets (Settings > Secrets and variables > Actions): `CLOUDFLARE_API_TOKEN` (a token with the *Cloudflare Pages: Edit* permission) and `CLOUDFLARE_ACCOUNT_ID`.
+- Open the address in Chrome on Android, then use ⋮ > **Add to Home screen**.
+- One-time setup: the repository is public, and Settings > Pages > Source is **GitHub Actions**.
 - Run it by hand from the Actions tab with **Run workflow**.
-- Only the page and `data/news.js` are published; `data/state.json` stays in GitHub's private cache.
+- GitHub pauses the schedule after 60 days without changes to the repository and emails a warning; turn it back on from the Actions tab.
+- Only the page and `data/news.js` are published; `data/state.json` stays in GitHub's job cache.
 
 ## Changing sources
 
