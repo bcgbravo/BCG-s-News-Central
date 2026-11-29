@@ -92,3 +92,11 @@ test('a story with a main topic shows only in that column; search still finds it
   const old = grp('f', 'single', ['economy', 'politics'], ['world'], '2026-11-14T08:00:00Z');
   assert.deepEqual(L.columnGroups([old], 'economy', {}).map(g => g.id), ['f']);
 });
+
+test('search matches every word, in any order, ignoring accents and plurals', () => {
+  const g = grp('s', 'confirmed', ['politics'], ['europe'], '2026-11-14T08:00:00Z', "Spain's snap election: Sánchez calls vote");
+  for (const q of ['Spain elections', 'elections spain', 'spa', 'sanchez', 'Sánchez vote', 'ELECTION']) {
+    assert.equal(L.matchesFilter(g, { query: q }), true, q);
+  }
+  for (const q of ['Spain budget', 'France election']) assert.equal(L.matchesFilter(g, { query: q }), false, q);
+});

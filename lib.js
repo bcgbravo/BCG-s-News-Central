@@ -24,9 +24,21 @@
 
   function matchesFilter(g, { region = 'all', query = '' } = {}) {
     if (region !== 'all' && !g.regions.includes(region)) return false;
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return g.items.some(i => (i.title + ' ' + (i.summary || '') + ' ' + i.outlet).toLowerCase().includes(q));
+    const words = searchWords(query);
+    if (!words.length) return true;
+    const text = fold(g.items.map(i => i.title + ' ' + (i.summary || '') + ' ' + i.outlet).join(' '));
+    return words.every(w => text.includes(w));
+  }
+
+  // Lower case, no accents, punctuation as spaces: "Sánchez's" -> "sanchez s".
+  function fold(s) {
+    return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ');
+  }
+
+  // Every word must appear somewhere in the story, in any order. A plural "s" is dropped
+  // so "elections" also finds "election"; part of a word still matches while typing.
+  function searchWords(query) {
+    return fold(query).split(' ').filter(Boolean).map(w => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w));
   }
 
   function inColumn(g, col) {
