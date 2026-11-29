@@ -231,6 +231,24 @@
     searchTimer = setTimeout(() => { state.query = e.target.value; renderColumns(); }, 200);
   });
 
+  // Phones: scrolling down a column hides the header and markets strip for more reading room;
+  // scrolling up, or reaching the top, brings them back. The column tabs stay visible.
+  const phone = window.matchMedia && matchMedia('(max-width: 720px)');
+  let lastY = 0;
+  document.addEventListener('scroll', e => {
+    const el = e.target;
+    if (!phone || !phone.matches || !el.classList || !el.classList.contains('col-body')) return;
+    const y = el.scrollTop;
+    const dy = y - lastY;
+    if (Math.abs(dy) < 12) return;
+    lastY = y;
+    const typing = document.activeElement === $('search');
+    document.body.classList.toggle('compact', dy > 0 && y > 40 && !typing);
+  }, true);
+  // Switching columns starts a new scroll position, so remember the one in view.
+  $('columns').addEventListener('scroll', () => { lastY = 0; document.body.classList.remove('compact'); }, { passive: true });
+  if (phone) phone.addEventListener('change', () => document.body.classList.remove('compact'));
+
   renderRegions(); renderUpdated(); renderHoroscope(); renderMarkets(); renderColumns(); renderProblems();
   setInterval(renderUpdated, 60000);
   // Pick up new data/news.js every 15 minutes, unless the reader is busy with the brief box or a search.

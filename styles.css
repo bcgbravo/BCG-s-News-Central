@@ -114,4 +114,10 @@ details li span { color: var(--muted); }
   .tabs button[aria-current="true"] { background: var(--ink); color: var(--panel); }
   .columns { grid-auto-columns: 100%; scroll-snap-type: x mandatory; }
   .col { scroll-snap-align: start; border-right: 0; }
+  /* Header and markets slide away while reading (body.compact, set in app.js). */
+  .top, .markets { max-height: 420px; overflow: hidden; transition: max-height .25s ease, padding .25s ease, border-width .25s ease; }
+  body.compact .top, body.compact .markets { max-height: 0; padding-top: 0; padding-bottom: 0; border-bottom-width: 0; }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .top, .markets { transition: none; }
 }
