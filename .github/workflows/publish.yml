@@ -18,16 +18,13 @@ permissions:
   id-token: write
 
 jobs:
-  publish:
+  collect:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -37,7 +34,7 @@ jobs:
       # The collector keeps 48 hours of stories in data/state.json. Restore the newest copy
       # from the previous run; a missing copy only means the history starts again.
       - name: Restore saved news
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: data
           key: news-data-${{ github.run_id }}
@@ -46,7 +43,7 @@ jobs:
       - run: npm run collect
 
       - name: Save news for the next run
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: data
           key: news-data-${{ github.run_id }}
@@ -58,11 +55,20 @@ jobs:
           cp index.html app.js lib.js styles.css site/
           cp data/news.js site/data/
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
+  # Deploying in its own job, as GitHub's Pages template does, once the site upload is complete.
+  deploy:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
